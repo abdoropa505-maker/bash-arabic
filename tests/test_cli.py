@@ -52,6 +52,21 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.stdout.strip(), "hello")
         self.assertIn("Failed", result.stderr)
 
+    def test_success_prints_no_diagnosis(self):
+        result = run(["--lang", "en", "echo", "all good"])
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout.strip(), "all good")
+        self.assertNotIn("✗", result.stderr)
+        self.assertEqual(result.stderr.strip(), "")
+
+    def test_shadow_read_is_not_an_execute_problem(self):
+        result = run(["--lang", "en", "--json", "cat", "/etc/shadow"])
+        if result.returncode == 0:
+            self.skipTest("running as root: /etc/shadow is readable here")
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["key"], "permission_denied")
+        self.assertNotIn("chmod +x", json.dumps(payload, ensure_ascii=False))
+
     def test_json_output(self):
         result = run(["--lang", "ar", "--json", "cat", "/nope"])
         payload = json.loads(result.stdout)
