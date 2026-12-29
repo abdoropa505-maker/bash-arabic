@@ -2,6 +2,8 @@
 
 A thin wrapper around the shell that explains why a command failed.
 
+On PyPI: [bash-arabic](https://pypi.org/project/bash-arabic/).
+
 ```
 $ bash-arabic cat /etc/paswd
 cat: /etc/paswd: No such file or directory
@@ -35,16 +37,17 @@ about Arabic or English, which means a new language is one JSON file and no code
 ## Install
 
 ```
-pipx install .
+pipx install bash-arabic
 ```
 
-or, in a project:
+Or into a virtualenv:
 
 ```
-pip install .
+pip install bash-arabic
 ```
 
-Running it from a checkout works too: `python3 -m bash_arabic`.
+From a checkout: `pip install .`, or run it without installing anything with
+`python3 -m bash_arabic`.
 
 ## Usage
 
@@ -166,9 +169,21 @@ Nothing else in the package opens a locale file.
 python3 -m unittest discover -s tests
 ```
 
-51 tests: rule matching on real error strings, language file parity between the
+57 tests: rule matching on real error strings, language file parity between the
 shipped languages, fallback for a partial language, and end to end runs of the
 command line against real failing commands.
+
+`examples/demo.sh` runs six of them by hand. It is a script, not a program, so
+run it with `bash examples/demo.sh`.
+
+## From source
+
+```
+git clone https://github.com/abdoropa505-maker/bash-arabic
+cd bash-arabic
+pip install -e .
+python -m unittest discover -s tests
+```
 
 ## License
 
