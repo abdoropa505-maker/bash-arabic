@@ -1,0 +1,462 @@
+{
+  "language": "en",
+  "name": "English",
+  "direction": "ltr",
+  "ui": {
+    "failed": "✗ Failed (exit code {code})",
+    "problem": "Problem",
+    "why": "Why",
+    "steps": "What to do",
+    "try_command": "Ready to run",
+    "raw": "Original message",
+    "notes": "Notes",
+    "no_stderr": "The command printed nothing to stderr.",
+    "confidence": {
+      "confirmed": "This one is certain: the message says it.",
+      "likely": "This is the most likely cause, not a certainty.",
+      "guess": "This is a guess from the exit code alone. If you have the full message, feed it to bash-arabic explain."
+    },
+    "exit_meanings": {
+      "1": "Exit code 1 is a general failure and covers many different problems.",
+      "2": "Exit code 2 usually means the command was used the wrong way or given an unknown option.",
+      "126": "Exit code 126 means the command exists but cannot be executed.",
+      "127": "Exit code 127 means the command was not found.",
+      "128": "Exit code 128 means an invalid exit code or an unknown signal.",
+      "137": "Exit code 137 means the process was killed, usually by the kernel running out of memory.",
+      "other": "I do not know that exit code in particular."
+    },
+    "picker": {
+      "title": "Choose your language",
+      "prompt": "Number",
+      "saved": "Saved. You can change it any time with: bash-arabic lang",
+      "current": "Current language: {name}",
+      "invalid": "That is not one of the numbers above.",
+      "skipped": "No choice saved. Running with {name}."
+    },
+    "help": [
+      "bash-arabic <command>      run a command and explain the failure",
+      "bash-arabic explain        explain an error you paste or pipe in",
+      "bash-arabic lang [code]    show or change the language",
+      "bash-arabic languages      list the available languages",
+      "bash-arabic rules          list what the tool can explain",
+      "",
+      "Options: --lang CODE  --json  --no-color  --no-explain  --shell  --cwd DIR",
+      "Examples:",
+      "  bash-arabic cat /etc/paswd",
+      "  bash-arabic \"ls /nope | head\"",
+      "  cat build.log | bash-arabic explain --code 2"
+    ],
+    "lang": {
+      "unknown": "No language with the code {code}. Available: {known}",
+      "saved": "Language set to {name}. Saved in {path}"
+    },
+    "explain": {
+      "empty": "Nothing to explain: pipe the error in, or pass --file."
+    },
+    "not_failed": "• Exit code {code}, nothing is broken"
+  },
+  "diagnoses": {
+    "unknown": {
+      "title": "I could not pin down the cause",
+      "cause": "The message that came back is not one of the cases this tool knows.",
+      "steps": [
+        "Run the command on its own and read the last twenty lines: command 2>&1 | tail -20",
+        "Send the text to bash-arabic explain and I will try again."
+      ]
+    },
+    "no_match": {
+      "title": "Not a failure: nothing matched",
+      "cause": "Search tools like grep return 1 when nothing matches. The command worked, there was just no result.",
+      "steps": [
+        "If you expected a match, check the word and its case. grep -i ignores case.",
+        "To see every line, drop the pattern."
+      ]
+    },
+    "files_differ": {
+      "title": "Not a failure: the files differ",
+      "cause": "diff returns 1 when it finds a difference. The code reports the difference, not a broken file.",
+      "steps": [
+        "To read the difference line by line: diff -u first_file second_file"
+      ]
+    },
+    "test_false": {
+      "title": "Not a failure: the test was false",
+      "cause": "The test command returns 1 when its condition does not hold. That is a normal answer.",
+      "steps": []
+    },
+    "interrupted": {
+      "title": "You stopped the command",
+      "cause": "Ctrl+C interrupted it, so the shell reported 130. Nothing is wrong with the command.",
+      "steps": [
+        "Run it again if you stopped it by accident."
+      ]
+    },
+    "terminated": {
+      "title": "Something sent the command a stop signal",
+      "cause": "The command received SIGTERM and shut down. That happens when a service manager or another script stops it.",
+      "steps": [
+        "If it stops on its own after a while, read the service log: journalctl -u service_name -n 50"
+      ]
+    },
+    "command_not_found": {
+      "title": "There is no command called {name} on this machine",
+      "cause": "The shell looks for commands in the folders listed in PATH, and this name is not in any of them. Either it is not installed or the name is misspelled.",
+      "steps": [
+        {
+          "if": "has_near",
+          "text": "The closest command that does exist is {near}. That might be the one you meant."
+        },
+        "Check that it is installed and see where: which {name}",
+        {
+          "if": "has_install",
+          "text": "Install the package that ships it: {install}"
+        },
+        {
+          "if": "has_package",
+          "unless": "has_install",
+          "text": "The command ships with a package called {package}. Install it with your package manager."
+        },
+        {
+          "unless": "has_package",
+          "text": "If you do not know which package ships it: {search} {name}"
+        },
+        {
+          "if": "is_path",
+          "text": "The name contains a slash, so it is a path rather than a command. Check that the file exists and is executable."
+        }
+      ]
+    },
+    "not_executable": {
+      "title": "{name} exists but is not marked executable",
+      "cause": "Linux will not run a file without the execute bit, even when the file itself is fine.",
+      "steps": [
+        "Give it the bit: chmod +x {path}",
+        "Run it again the same way.",
+        "If it still refuses, the folder is probably mounted noexec. Run it from somewhere else."
+      ]
+    },
+    "permission_denied": {
+      "title": "Not enough permission on {name}",
+      "cause": "The user {user} does not have the permission this path needs.",
+      "notes": [
+        {
+          "if": "has_owner",
+          "text": "Owner: {owner}"
+        }
+      ],
+      "steps": [
+        {
+          "if": "root_owned",
+          "text": "The path belongs to root, so the command needs sudo."
+        },
+        {
+          "if": "user_owned",
+          "text": "Look at the permission bits first: ls -l {path}"
+        },
+        {
+          "if": "chmod_dir",
+          "text": "If the folder is yours: chmod u+w {path}"
+        },
+        {
+          "if": "chmod_file",
+          "text": "If the file is yours: chmod u+w {path}"
+        },
+        "Do not use sudo inside your own project. The files end up owned by root."
+      ]
+    },
+    "permission_denied_no_path": {
+      "title": "The command was refused for lack of permission",
+      "cause": "The shell found the command but cannot execute it as the current user.",
+      "steps": [
+        "Look at the permission bits: ls -l {name}"
+      ]
+    },
+    "missing_interpreter": {
+      "title": "The file is there, the program that runs it is not",
+      "cause": "The first line of the file names the program that should run it, and that program is not installed.",
+      "steps": [
+        "Read the first line: head -1 {path}",
+        {
+          "if": "has_interpreter",
+          "text": "Check that the interpreter exists: which {interpreter}"
+        },
+        "Or run the file with the interpreter directly and skip the first line."
+      ]
+    },
+    "no_such_file": {
+      "title": "Nothing at {path}",
+      "cause": "The command tried to open that path and the kernel said it is not there. The name is wrong, or the file was never created.",
+      "steps": [
+        {
+          "if": "has_near",
+          "text": "Did you mean {near}?"
+        },
+        {
+          "if": "has_path",
+          "text": "List what is actually there: ls -l {parent}"
+        },
+        {
+          "if": "relative",
+          "text": "You are in {cwd}, so a relative path starts from there."
+        },
+        "If the path comes from a variable or a config file, check that the variable is not empty."
+      ]
+    },
+    "not_a_directory": {
+      "title": "Part of the path is a file, not a folder",
+      "cause": "Something in the middle of the path should be a folder and turned out to be a plain file.",
+      "steps": [
+        "Walk the path: ls -ld {path}",
+        "Fix the part that is not a folder."
+      ]
+    },
+    "is_a_directory": {
+      "title": "That is a folder, the command wanted a file",
+      "cause": "The command works on files and the path you gave is a folder.",
+      "steps": [
+        {
+          "if": "has_path",
+          "text": "To copy the folder with everything in it: cp -r {path}"
+        },
+        "To reach one file inside it, add the file name to the path."
+      ]
+    },
+    "read_only_fs": {
+      "title": "That location is read-only",
+      "cause": "The filesystem is mounted read-only, so nothing can be written there, not even as root.",
+      "steps": [
+        "Look at the mount: mount | grep {dir}",
+        "Write somewhere on the main disk instead, your home folder for example."
+      ]
+    },
+    "disk_full": {
+      "title": "The disk is full",
+      "cause": "There is no free space on the disk being written to, so the system refused the write.",
+      "notes": [
+        {
+          "if": "has_usage",
+          "text": "Used {used} of {total}, free {free}."
+        }
+      ],
+      "steps": [
+        "See what is taking the space: du -sh * | sort -h | tail -20",
+        "Clear the package cache: sudo apt clean",
+        "Check the big folders in your home: du -sh ~/* | sort -h | tail -10"
+      ]
+    },
+    "out_of_memory": {
+      "title": "It ran out of memory and was killed",
+      "cause": [
+        {
+          "if": "killed",
+          "text": "The kernel killed the process because memory ran out. Exit code 137 means SIGKILL."
+        },
+        {
+          "unless": "killed",
+          "text": "The command asked for more memory than was available."
+        }
+      ],
+      "notes": [
+        {
+          "if": "has_memory",
+          "text": "Memory: {total} MB total, {available} MB available right now."
+        }
+      ],
+      "steps": [
+        "Look at memory: free -h",
+        "See what is using it: ps aux --sort=-%mem | head",
+        "Lower the parallelism or split the work into smaller batches.",
+        "If this keeps happening, add swap."
+      ]
+    },
+    "too_many_open_files": {
+      "title": "The command opened more files than allowed",
+      "cause": "Each process has a limit on open files, and the command went past it.",
+      "steps": [
+        "See the current limit: ulimit -n",
+        "Raise it for this shell: ulimit -n 4096",
+        "Or close files once you are done with them instead of keeping them open."
+      ]
+    },
+    "argument_list_too_long": {
+      "title": "The argument list is longer than the limit",
+      "cause": "The shell cannot pass that many names as arguments in one command.",
+      "steps": [
+        "Let find do the work: find . -name '*.txt' -exec rm {} +",
+        "Or pass the names through xargs."
+      ]
+    },
+    "text_file_busy": {
+      "title": "The file is running, so it cannot be written",
+      "cause": "A process is running this file and the system will not let it be changed while it runs.",
+      "steps": [
+        "Stop the process first: pkill -f {path}",
+        "Then write again."
+      ]
+    },
+    "dns_failure": {
+      "title": "The host name could not be resolved",
+      "cause": "The machine could not turn that name into an IP address. The problem is DNS, not the server.",
+      "steps": [
+        {
+          "if": "has_host",
+          "text": "The name that failed: {host}"
+        },
+        "Check the network with an IP address: ping -c1 1.1.1.1",
+        "If that works, the network is fine and DNS is the problem: cat /etc/resolv.conf",
+        "If you are on a VPN or proxy, turn it off and try again.",
+        "If you typed the name yourself, check the spelling."
+      ]
+    },
+    "connection_refused": {
+      "title": "The server refused the connection",
+      "cause": "The machine reached the server, but nothing is listening on that port. The service is down or the port is wrong.",
+      "steps": [
+        "See what is listening: ss -ltnp",
+        "Check the port in the address you are using.",
+        "If the service runs on your machine, start it first."
+      ]
+    },
+    "connection_timeout": {
+      "title": "The connection timed out",
+      "cause": "The request went out and nothing came back in time. Usually a firewall, a server that is down, or a slow link.",
+      "steps": [
+        "Check the network: ping -c1 1.1.1.1",
+        "Try the same address in a browser.",
+        "On a company network the port may be blocked."
+      ]
+    },
+    "network_unreachable": {
+      "title": "The machine is not on a network",
+      "cause": "There is no route out of this machine, so the connection never started.",
+      "steps": [
+        "List the interfaces: ip addr",
+        "Look at the route: ip route",
+        "On Wi-Fi, check that it is actually connected."
+      ]
+    },
+    "tls_failure": {
+      "title": "The SSL certificate was rejected",
+      "cause": "The connection was encrypted but the certificate did not verify. Usually the clock is wrong or a proxy is intercepting.",
+      "steps": [
+        "Check the clock: date",
+        "On a company network or VPN, try without them.",
+        "Do not turn off certificate checks as a permanent fix."
+      ]
+    },
+    "python_module_missing": {
+      "title": "The Python module {module} is not available",
+      "cause": "Python looked through its paths and did not find it. It is either not installed or installed for a different Python.",
+      "steps": [
+        {
+          "if": "local",
+          "text": "There is a file or folder named {module} where you are, but Python does not see it. You are probably running the script from another folder; run it from the project root."
+        },
+        {
+          "if": "in_venv",
+          "text": "You are inside a virtual environment, so install it there: {install}"
+        },
+        {
+          "unless": "in_venv",
+          "text": "Install it: {install}"
+        },
+        "To keep it with the project: python3 -m venv .venv && source .venv/bin/activate"
+      ]
+    },
+    "apt_package_missing": {
+      "title": "The package is not in the repositories",
+      "cause": "The package manager does not know that name. Either the name is wrong or the index is old.",
+      "steps": [
+        "Refresh the index first: sudo apt update",
+        {
+          "if": "has_name",
+          "text": "Search for the right name: {search} {name}"
+        },
+        "If it comes from a third-party repository, add the repository first."
+      ]
+    },
+    "apt_lock": {
+      "title": "Another package operation is running",
+      "cause": "apt only allows one operation at a time and the lock is held.",
+      "steps": [
+        "See the other process: ps aux | grep -E 'apt|dpkg'",
+        "Wait for it to finish and try again.",
+        "Only if nothing is running, the lock was left by a dead process: sudo rm /var/lib/dpkg/lock-frontend"
+      ]
+    },
+    "npm_not_found": {
+      "title": "The package is not on npm",
+      "cause": "npm searched the registry and did not find that name.",
+      "steps": [
+        "Check the name on npmjs.com",
+        "For a private package, point npm at your registry: npm config set registry URL"
+      ]
+    },
+    "npm_permissions": {
+      "title": "npm cannot write to its folders",
+      "cause": "npm installs into a folder that needs root, which it should never need.",
+      "steps": [
+        "Do not run npm with sudo.",
+        "Keep global installs in your home: npm config set prefix ~/.npm-global",
+        "Or use nvm so node lives in your home folder."
+      ]
+    },
+    "git_not_repo": {
+      "title": "This folder is not a git repository",
+      "cause": "The command has to run inside a repository, and neither this folder nor any parent is one.",
+      "steps": [
+        "Go to the project: cd path/to/project",
+        "Or start a repository here: git init"
+      ]
+    },
+    "git_publickey": {
+      "title": "git found no accepted SSH key",
+      "cause": "The server rejected the key. It is not on your account, or the agent is not running.",
+      "steps": [
+        "Check the connection: ssh -T git@github.com",
+        "List your keys: ls ~/.ssh",
+        "Add the key to the agent: ssh-add ~/.ssh/id_ed25519"
+      ]
+    },
+    "git_remote_exists": {
+      "title": "A remote called origin already exists",
+      "cause": "The repository already points somewhere, and git will not change that on its own.",
+      "steps": [
+        "See where it points: git remote -v",
+        "Change it: git remote set-url origin new_url"
+      ]
+    },
+    "git_local_changes": {
+      "title": "You have changes that are not committed",
+      "cause": "git will not touch files with unsaved work, so it stopped before losing them.",
+      "steps": [
+        "See the changes: git status",
+        "Set them aside: git stash",
+        "Run the command, then bring them back: git stash pop"
+      ]
+    },
+    "git_unrelated": {
+      "title": "The two branches have different histories",
+      "cause": "You are merging two repositories with no shared history, and git refuses by default.",
+      "steps": [
+        "If you are sure: git merge --allow-unrelated-histories branch_name"
+      ]
+    },
+    "exit_127": {
+      "title": "The command was not found (guess from the exit code)",
+      "cause": "Exit code 127 means the shell could not find the command, but nothing in the output confirms it.",
+      "steps": [
+        "Check the name: which {name}",
+        "If it was a file that failed, look at the path inside it."
+      ]
+    },
+    "exit_code": {
+      "title": "The command failed with exit code {code}",
+      "cause": "Nothing in the output points at a cause I recognise. {meaning}",
+      "steps": [
+        "Run it on its own and read the last twenty lines: {command} 2>&1 | tail -20",
+        "If the message is still unclear, send the text to bash-arabic explain."
+      ]
+    }
+  }
+}
