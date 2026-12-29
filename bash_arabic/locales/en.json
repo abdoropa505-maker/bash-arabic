@@ -154,14 +154,17 @@
           "text": "Look at the permission bits first: ls -l {path}"
         },
         {
-          "if": "chmod_dir",
-          "text": "If the folder is yours: chmod u+w {path}"
+          "if": "read_hint",
+          "text": "If the path is yours and you need to read it: chmod u+r {path}"
         },
         {
-          "if": "chmod_file",
-          "text": "If the file is yours: chmod u+w {path}"
+          "if": "write_hint",
+          "text": "If the path is yours and you need to write to it: chmod u+w {path}"
         },
-        "Do not use sudo inside your own project. The files end up owned by root."
+        {
+          "if": "user_owned",
+          "text": "Do not use sudo inside your own project. The files end up owned by root."
+        }
       ]
     },
     "permission_denied_no_path": {
