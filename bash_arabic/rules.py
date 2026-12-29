@@ -143,12 +143,51 @@ def command_not_found(f: Facts) -> Optional[Diagnosis]:
     )
 
 
+INTERPRETERS = ("bash", "sh", "zsh", "dash", "ksh", "python", "python3", "node", "perl", "ruby", "php")
+
+
+def execution_target(f: Facts) -> str:
+    """The path the shell itself tried to run, as an absolute path."""
+    if not f.failure.argv:
+        return ""
+    first = f.failure.argv[0]
+    resolved = first if os.path.isabs(first) else os.path.join(f.cwd, first)
+    return os.path.normpath(resolved)
+
+
+def is_execution_attempt(f: Facts) -> bool:
+    """True only when the failing command was the file itself.
+
+    `cat /etc/shadow` also fails with permission denied, and that is a read.
+    Suggesting chmod +x there would be wrong and could be harmful, so every
+    rule that talks about the execute bit has to ask this first.
+    """
+    if not f.path:
+        return False
+    path = os.path.normpath(f.path)
+    if execution_target(f) == path:
+        return True
+    first = f.failure.argv[0] if f.failure.argv else ""
+    # A bare name that the shell found on PATH, e.g. "myscript" -> /usr/local/bin/myscript
+    return "/" not in first and bool(first) and os.path.basename(path) == first
+
+
+def sudo_version(f: Facts) -> Optional[str]:
+    """The same command with sudo in front, when that is the actual fix."""
+    command = (f.failure.command or "").strip()
+    if not command or command.startswith("sudo "):
+        return None
+    return "sudo " + command
+
+
 def not_executable(f: Facts) -> Optional[Diagnosis]:
     if not f.path or not f.path_exists or f.path_executable:
         return None
     if "permission denied" not in f.text.lower():
         return None
     if not os.path.isfile(f.path):
+        return None
+    if not is_execution_attempt(f):
         return None
     return Diagnosis(
         "not_executable",
@@ -176,17 +215,21 @@ def permission_denied(f: Facts) -> Optional[Diagnosis]:
         )
 
     is_dir = os.path.isdir(path)
+    can_read = os.access(path, os.R_OK)
+    can_write = os.access(path, os.W_OK)
+    mine = not root_owned
     return Diagnosis(
         "permission_denied",
         values={"path": path, "name": os.path.basename(path), "owner": owner, "user": user},
         flags={
             "root_owned": root_owned,
-            "user_owned": not root_owned,
+            "user_owned": mine,
             "is_dir": is_dir,
             "has_owner": bool(owner),
-            "chmod_dir": is_dir and not root_owned,
-            "chmod_file": not is_dir and not root_owned,
+            "read_hint": mine and not can_read,
+            "write_hint": mine and not can_write,
         },
+        command=sudo_version(f) if root_owned and not checks.is_root() else None,
         confidence=CONFIRMED,
     )
 
@@ -198,6 +241,8 @@ def missing_interpreter(f: Facts) -> Optional[Diagnosis]:
     if not f.path or not f.path_exists:
         return None
     if not checks.looks_like_script(f.path):
+        return None
+    if not is_execution_attempt(f):
         return None
     line = checks.shebang(f.path)
     interpreter = line[2:].split()[0] if line.startswith("#!") else ""
