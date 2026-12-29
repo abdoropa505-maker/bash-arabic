@@ -154,14 +154,17 @@
           "text": "شوف الصلاحيات الأول: ls -l {path}"
         },
         {
-          "if": "chmod_dir",
-          "text": "لو المجلد بتاعك: chmod u+w {path}"
+          "if": "read_hint",
+          "text": "لو المسار بتاعك ومحتاج تقراه: chmod u+r {path}"
         },
         {
-          "if": "chmod_file",
-          "text": "لو الملف بتاعك: chmod u+w {path}"
+          "if": "write_hint",
+          "text": "لو المسار بتاعك ومحتاج تكتب فيه: chmod u+w {path}"
         },
-        "متستخدمش sudo جوّه مجلد مشروعك، لأن الملفات هتبقى مملوكة لـ root بعدها."
+        {
+          "if": "user_owned",
+          "text": "متستخدمش sudo جوّه مجلد مشروعك، لأن الملفات هتبقى مملوكة لـ root بعدها."
+        }
       ]
     },
     "permission_denied_no_path": {
