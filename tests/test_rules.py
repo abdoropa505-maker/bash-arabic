@@ -72,6 +72,29 @@ class RuleTests(unittest.TestCase):
             self.assertEqual(result.key, "not_executable")
             self.assertEqual(result.command, "chmod +x " + script)
 
+    def test_reading_a_file_is_not_executing_it(self):
+        """cat /etc/shadow fails on read permission. chmod +x would be nonsense there."""
+        result = diagnose("cat /etc/shadow", 1, "cat: /etc/shadow: Permission denied\n")
+        self.assertEqual(result.key, "permission_denied")
+        self.assertNotIn("chmod", result.command or "")
+        self.assertEqual(result.command, "sudo cat /etc/shadow")
+
+    def test_interpreter_running_a_file_is_a_read(self):
+        result = diagnose("bash deploy.sh", 1, "bash: deploy.sh: Permission denied\n",
+                          cwd="/tmp")
+        self.assertEqual(result.key, "permission_denied")
+
+    def test_execution_attempt_on_a_plain_file(self):
+        result = diagnose("./notes.txt", 126, "bash: ./notes.txt: Permission denied\n",
+                          cwd="/tmp")
+        self.assertEqual(result.key, "permission_denied")
+
+    def test_copy_into_a_protected_folder_is_a_write(self):
+        result = diagnose("cp notes.txt /root/notes.txt", 1,
+                          "cp: cannot create regular file '/root/notes.txt': Permission denied\n")
+        self.assertEqual(result.key, "permission_denied")
+
+
     def test_missing_interpreter(self):
         with tempfile.TemporaryDirectory() as folder:
             script = os.path.join(folder, "job.py")
