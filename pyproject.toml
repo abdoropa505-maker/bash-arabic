@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bash-arabic"
+version = "0.1.0"
+description = "Run a shell command and get the failure explained in plain language"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Abdelrahman Rabaa" }]
+keywords = ["cli", "shell", "errors", "arabic", "terminal", "diagnostics"]
+classifiers = [
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: System :: Shells",
+  "Topic :: Utilities",
+]
+
+[project.urls]
+Homepage = "https://github.com/abdoropa505-maker/bash-arabic"
+
+[project.scripts]
+bash-arabic = "bash_arabic.cli:main"
+
+[tool.setuptools]
+packages = ["bash_arabic"]
+
+[tool.setuptools.package-data]
+bash_arabic = ["locales/*.json"]
