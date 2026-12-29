@@ -2,6 +2,8 @@
 
 أداة صغيرة بتلف حوالين الشل وتقولك الأمر فشل ليه.
 
+على PyPI: [bash-arabic](https://pypi.org/project/bash-arabic/).
+
 ```
 $ bash-arabic cat /etc/paswd
 cat: /etc/paswd: No such file or directory
@@ -34,16 +36,16 @@ cat: /etc/paswd: No such file or directory
 ## التثبيت
 
 ```
-pipx install .
+pipx install bash-arabic
 ```
 
-أو جوّه مشروع:
+أو جوّه بيئة افتراضية:
 
 ```
-pip install .
+pip install bash-arabic
 ```
 
-ومن غير تثبيت خالص: `python3 -m bash_arabic`.
+ومن نسخة من الريبو: `pip install .`، أو من غير تثبيت خالص: `python3 -m bash_arabic`.
 
 ## الاستخدام
 
@@ -156,8 +158,20 @@ cat build.log | bash-arabic explain --code 2
 python3 -m unittest discover -s tests
 ```
 
-٥١ اختبار: مطابقة القواعد على نصوص أخطاء حقيقية، تطابق ملفات اللغة المرفقة،
+٥٧ اختبار: مطابقة القواعد على نصوص أخطاء حقيقية، تطابق ملفات اللغة المرفقة،
 الرجوع للإنجليزي في لغة ناقصة، وتشغيل كامل للأداة على أوامر بتفشل فعلًا.
+
+و`examples/demo.sh` بيشغّل ست حالات منهم بإيدك. ده سكربت مش برنامج، فشغّله بـ
+`bash examples/demo.sh`.
+
+## من المصدر
+
+```
+git clone https://github.com/abdoropa505-maker/bash-arabic
+cd bash-arabic
+pip install -e .
+python -m unittest discover -s tests
+```
 
 ## الترخيص
 
