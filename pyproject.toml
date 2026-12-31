@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bash-arabic"
-version = "0.1.0"
+version = "0.1.1"
 description = "Run a shell command and get the failure explained in plain language"
 readme = "README.md"
 requires-python = ">=3.8"
