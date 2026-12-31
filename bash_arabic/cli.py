@@ -230,6 +230,9 @@ def cmd_explain(rest: List[str], options: dict, cat: Catalog) -> int:
     elif not sys.stdin.isatty():
         text = sys.stdin.read()
     else:
+        text = ""
+
+    if not text.strip():
         print(cat.ui("explain.empty") or "Nothing to explain: pipe the error in or pass --file.",
               file=sys.stderr)
         return 2

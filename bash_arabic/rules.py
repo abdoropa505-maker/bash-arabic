@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import shlex
+import signal
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
 
@@ -101,10 +102,19 @@ def expected_nonzero(f: Facts) -> Optional[Diagnosis]:
 
 
 def interrupted(f: Facts) -> Optional[Diagnosis]:
-    if f.failure.exit_code == 130 or f.failure.signal_number == 2:
+    """Only a wait status that carries a signal is proof; a bare code is a guess.
+
+    A program can exit 130 by itself. The runner records the signal it saw in
+    Failure.signaled, so "you stopped the command" is confirmed only then.
+    """
+    if f.failure.signaled == signal.SIGINT:
         return Diagnosis("interrupted", confidence=CONFIRMED, kind="note")
-    if f.failure.exit_code == 143 or f.failure.signal_number == 15:
-        return Diagnosis("terminated", confidence=LIKELY, kind="note")
+    if f.failure.signaled == signal.SIGTERM:
+        return Diagnosis("terminated", confidence=CONFIRMED, kind="note")
+    if f.failure.exit_code == 130:
+        return Diagnosis("interrupted", confidence=GUESS, kind="note")
+    if f.failure.exit_code == 143:
+        return Diagnosis("terminated", confidence=GUESS, kind="note")
     return None
 
 
@@ -214,6 +224,24 @@ def permission_denied(f: Facts) -> Optional[Diagnosis]:
             confidence=LIKELY,
         )
 
+    if not f.path_exists:
+        # The message says permission; the path is not there and neither is the
+        # folder it would live in. A create inside a folder that does exist is
+        # the ordinary "permission denied" case, so that one stays as it was.
+        parent = os.path.dirname(path) or "."
+        try:
+            os.stat(parent)
+        except FileNotFoundError:
+            return Diagnosis(
+                "message_says_denied_but_path_missing",
+                values={"path": path, "parent": parent},
+                confidence=LIKELY,
+            )
+        except OSError:
+            # The folder may be there and simply unreadable to us; then the
+            # message is not contradicted and nothing here can be concluded.
+            pass
+
     is_dir = os.path.isdir(path)
     can_read = os.access(path, os.R_OK)
     can_write = os.access(path, os.W_OK)
@@ -236,7 +264,17 @@ def permission_denied(f: Facts) -> Optional[Diagnosis]:
 
 def missing_interpreter(f: Facts) -> Optional[Diagnosis]:
     """A script whose shebang points at something that is not installed."""
-    if "no such file or directory" not in f.text.lower():
+    lowered = f.text.lower()
+    if "bad interpreter" in lowered and f.interpreter:
+        # bash: ./job.py: /usr/bin/python9: bad interpreter: No such file or directory
+        # The script exists; the program its first line names does not.
+        return Diagnosis(
+            "missing_interpreter",
+            values={"path": execution_target(f), "interpreter": f.interpreter},
+            flags={"has_interpreter": True},
+            confidence=CONFIRMED,
+        )
+    if "no such file or directory" not in lowered:
         return None
     if not f.path or not f.path_exists:
         return None
@@ -260,6 +298,13 @@ def no_such_file(f: Facts) -> Optional[Diagnosis]:
     if "no such file or directory" not in f.text.lower():
         return None
     path = f.path or ""
+    if path and f.path_exists:
+        # The message says the path is missing, and the filesystem says it is there.
+        return Diagnosis(
+            "message_says_missing_but_path_exists",
+            values={"path": path, "parent": os.path.dirname(path) or "."},
+            confidence=LIKELY,
+        )
     near = checks.close_matches(path)
     parent = os.path.dirname(path) or "." if path else ""
     return Diagnosis(

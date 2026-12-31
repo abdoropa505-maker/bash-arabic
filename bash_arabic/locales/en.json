@@ -56,6 +56,23 @@
     "not_failed": "• Exit code {code}, nothing is broken"
   },
   "diagnoses": {
+    "message_says_missing_but_path_exists": {
+      "title": "The path is there, the message says it is not",
+      "cause": "The command reported {path} as missing, but that path exists now. The message may name a different path than the one that failed, or the file appeared after the command ran.",
+      "steps": [
+        "Check it yourself: ls -l {path}",
+        "Read the original message again: the path it names may not be the one that failed."
+      ]
+    },
+    "message_says_denied_but_path_missing": {
+      "title": "The path is not there, the message says permission",
+      "cause": "The command reported a permission problem on {path}, but that path does not exist. A program can print that message for a path it built itself.",
+      "steps": [
+        "Check the parent folder: ls -l {parent}",
+        "Read the original message again and look for the path it actually used."
+      ]
+    },
+
     "unknown": {
       "title": "I could not pin down the cause",
       "cause": "The message that came back is not one of the cases this tool knows.",
