@@ -46,8 +46,8 @@ Or into a virtualenv:
 pip install bash-arabic
 ```
 
-From a checkout: `pip install .`, or run it without installing anything with
-`python3 -m bash_arabic`.
+From a checkout of this repository (not needed to install it): `pip install .`,
+or run it without installing anything with `python3 -m bash_arabic`.
 
 ## Usage
 
@@ -70,6 +70,10 @@ cat build.log | bash-arabic explain --code 2
 
 Options: `--lang CODE`, `--json`, `--no-color`, `--no-explain`, `--shell`,
 `--no-shell`, `--cwd DIR`.
+
+`explain` takes `--code N` for the exit code, `--command "..."` for the command
+line it came from, and `--file PATH` to read the error from a file instead of a
+pipe.
 
 ## How it decides
 
@@ -103,11 +107,14 @@ so and is marked as a guess instead of pretending.
 
 ## Languages
 
-Two ship with it: `ar` (Egyptian Arabic) and `en` (English). The first time you
-run it in a terminal it asks once, with a numbered list, and saves the answer in
-`~/.config/bash-arabic/config.json`. After that it never asks again. Change it
-later with `bash-arabic lang ar`, or override for one command with
-`--lang en`. With no choice saved and no terminal attached, it uses English.
+Two ship with it: `ar` (Egyptian Arabic) and `en` (English). The language is
+picked in this order: `--lang`, then `BASH_ARABIC_LANG` in the environment, then
+the saved choice, then the one question, then English. The first time you run it
+in a terminal it asks once, with a numbered list, and saves the answer in
+`~/.config/bash-arabic/config.json` (`$XDG_CONFIG_HOME/bash-arabic/config.json`
+when that variable is set). After that it never asks again. Change it later with
+`bash-arabic lang ar`, or override for one command with `--lang en`. With no choice
+saved and no terminal attached, it uses English.
 
 Adding a language means dropping one file in `bash_arabic/locales/`:
 
@@ -154,7 +161,10 @@ Nothing else in the package opens a locale file.
 
 ## Limits
 
-- Linux. It reads `/proc/meminfo`, `/proc` style paths and uses `ulimit`.
+- It needs Python 3.8 or newer and a POSIX shell: Linux, macOS and WSL, and it is
+  tested on Linux. One rule is Linux-only: the memory figures come from
+  `/proc/meminfo`, so elsewhere the out-of-memory answer still appears, without the
+  totals. It never runs `ulimit` itself; it only suggests it.
 - The patterns match the English text that programs print. On a system with
   translated program messages, fewer rules will fire and you get the honest
   "I could not pin down the cause" answer.
