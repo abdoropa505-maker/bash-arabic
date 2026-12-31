@@ -123,8 +123,10 @@ def run(args: Union[str, Sequence[str]], shell: bool = False, cwd: Optional[str]
     for thread in threads:
         thread.join(timeout=2)
 
+    signaled = None
     if code < 0:
-        code = 128 + abs(code)
+        signaled = -code
+        code = 128 + signaled
 
     return Failure(
         command=shown,
@@ -133,6 +135,7 @@ def run(args: Union[str, Sequence[str]], shell: bool = False, cwd: Optional[str]
         stderr=err.text(),
         stdout=out.text(),
         cwd=cwd or os.getcwd(),
+        signaled=signaled,
     )
 
 

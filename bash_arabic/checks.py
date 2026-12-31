@@ -44,11 +44,20 @@ HOST_PATTERNS = [
 ]
 
 
+INTERPRETER_PATTERN = re.compile(r": ([^\s:]+): bad interpreter:")
+
+
+def first_interpreter(text: str) -> Optional[str]:
+    """The interpreter named by a "bad interpreter" message, if there is one."""
+    match = INTERPRETER_PATTERN.search(text)
+    return match.group(1).strip() if match else None
+
+
 def first_path(text: str) -> Optional[str]:
     for pattern in PATH_PATTERNS:
         match = pattern.search(text)
         if match:
-            candidate = match.group(1).strip()
+            candidate = match.group(1).strip().strip("'\"")
             if candidate and candidate not in ("-", "/dev/null"):
                 return candidate
     return None
@@ -260,6 +269,7 @@ class Facts:
     module: Optional[str] = None
     host: Optional[str] = None
     command_name: str = ""
+    interpreter: Optional[str] = None
     cwd: str = ""
     notes: List[str] = field(default_factory=list)
 
@@ -280,6 +290,7 @@ def build(failure: Failure) -> Facts:
         missing_command=first_missing_command(text),
         module=first_module(text),
         host=first_host(text),
+        interpreter=first_interpreter(text),
         command_name=os.path.basename(argv0) if argv0 else "",
         cwd=cwd,
     )
