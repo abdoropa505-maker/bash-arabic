@@ -46,8 +46,9 @@ Or into a virtualenv:
 pip install bash-arabic
 ```
 
-From a checkout of this repository (not needed to install it): `pip install .`,
-or run it without installing anything with `python3 -m bash_arabic`.
+From a checkout of this repository (not needed to install it):
+`pip install -e .`, or run it without installing anything with
+`python3 -m bash_arabic`.
 
 ## Usage
 

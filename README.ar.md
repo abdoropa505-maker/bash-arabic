@@ -45,7 +45,7 @@ pipx install bash-arabic
 pip install bash-arabic
 ```
 
-ومن نسخة من الريبو (مش محتاجها عشان تثبّت الأداة): `pip install .`، أو من غير تثبيت خالص: `python3 -m bash_arabic`.
+ومن نسخة من الريبو (مش محتاجها عشان تثبّت الأداة): `pip install -e .`، أو من غير تثبيت خالص: `python3 -m bash_arabic`.
 
 ## الاستخدام
 
