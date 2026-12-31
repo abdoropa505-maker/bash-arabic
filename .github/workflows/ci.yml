@@ -1,0 +1,32 @@
+name: ci
+
+# الاختبارات كانت بتتشغّل مرة واحدة بس: وقت النشر على PyPI. يعني غلطة في push عادي
+# كانت بتوصل لـmain من غير ما حد يشوفها، وأول ما تتشغّل الاختبارات تبقى ساعة النشر.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      # مثبتين على SHA زي باقي مستودعاتنا: الوسم (v4) بيتحرك، والـSHA لأ.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: الاختبارات
+        run: |
+          set -eu
+          # discover بيفضل أخضر وهو بيدوّر على صفر اختبار، فبنعدّ اللي اشتغل.
+          python3 -m unittest discover -s tests -v > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+          cat /tmp/out.txt
+          grep -qE '^Ran [1-9][0-9]* tests' /tmp/out.txt || { echo "::error::no tests ran"; exit 1; }

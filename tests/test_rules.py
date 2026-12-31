@@ -202,3 +202,23 @@ class RuleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UntestedRulesTests(unittest.TestCase):
+    """التلات قواعد اللي مالهاش اختبار: طفرة «return None» في كل واحدة منهم كانت بتعدي."""
+
+    def test_argument_list_too_long(self):
+        result = diagnose("rm *", 1, "bash: /bin/rm: Argument list too long\n")
+        self.assertIsNotNone(result)
+        self.assertEqual(result.key, "argument_list_too_long")
+
+    def test_text_file_busy(self):
+        result = diagnose("make", 1, "make: exec: Text file busy\n")
+        self.assertIsNotNone(result)
+        self.assertEqual(result.key, "text_file_busy")
+
+    def test_network_unreachable(self):
+        result = diagnose("curl https://example.com", 7,
+                          "curl: (7) Failed to connect: Network is unreachable\n")
+        self.assertIsNotNone(result)
+        self.assertEqual(result.key, "network_unreachable")
