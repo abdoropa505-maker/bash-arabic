@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+Diagnosis fixes found by running the tool against a real shell. Every test in
+`tests/test_audit_real.py` starts a process and uses what it actually printed;
+the old hand-written messages could not tell these apart.
+
+- **A script with a missing interpreter is named as such.** `bash: ./job.py:
+  /usr/bin/python9: bad interpreter: No such file or directory` used to be read
+  as a missing file called `interpreter`, with advice to list the current
+  folder. The interpreter is now taken from the message and the script from the
+  command.
+- **"You stopped the command" is confirmed only when the process was really
+  signalled.** A program that exits 130 by itself is now a guess, because a bare
+  exit code is not a signal. The runner records the signal it saw in
+  `Failure.signaled`.
+- **`bash-arabic explain` with nothing on stdin** now says there is nothing to
+  explain and exits 2. It used to invent a failure from an empty message.
+- **When the message and the filesystem disagree, the answer says so.** A path
+  reported missing that exists, and a permission error on a path that is not
+  there and whose folder is not there either, now get their own diagnosis
+  instead of a confident copy of the message.
+- Quoted paths in messages are unquoted before they are checked.
+
 ## 0.1.1 — documentation only
 
 No code changed in this release; the package behaves exactly as 0.1.0 does. What
