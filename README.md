@@ -46,9 +46,8 @@ Or into a virtualenv:
 pip install bash-arabic
 ```
 
-From a checkout of this repository (not needed to install it):
-`pip install -e .`, or run it without installing anything with
-`python3 -m bash_arabic`.
+Already installed from PyPI is all you need. To try a checkout without
+installing anything, run `python3 -m bash_arabic`.
 
 ## Usage
 
@@ -192,7 +191,7 @@ run it with `bash examples/demo.sh`.
 ```
 git clone https://github.com/abdoropa505-maker/bash-arabic
 cd bash-arabic
-pip install -e .
+pip install bash-arabic
 python -m unittest discover -s tests
 ```
 
