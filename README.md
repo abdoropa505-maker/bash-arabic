@@ -186,7 +186,7 @@ command line against real failing commands.
 `examples/demo.sh` runs six of them by hand. It is a script, not a program, so
 run it with `bash examples/demo.sh`.
 
-## From source
+## Running the tests
 
 ```
 git clone https://github.com/abdoropa505-maker/bash-arabic
